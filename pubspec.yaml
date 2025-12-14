@@ -1,0 +1,55 @@
+name: loan_app
+description: Smart Loan Management & Digital Lending Platform. Apply for loans, track repayments, and manage your finances securely with our mobile banking solution. Features include instant loan applications, M-Pesa payments, real-time tracking, and advanced financial analytics.
+
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  # Core Dependencies
+  dio: ^5.3.0
+  shared_preferences: ^2.2.2
+  go_router: ^12.1.3 
+  flutter_riverpod: ^2.4.9 
+  flutter_launcher_icons: ^0.13.1
+  flutter_native_splash: ^2.3.11
+  flutter_form_builder: ^10.2.0
+  form_builder_validators: ^11.2.0
+  flutter_dotenv: ^5.1.0
+  intl: ^0.20.2  
+  pdf: ^3.10.4
+  printing: ^5.11.2
+  path_provider: ^2.1.1
+  open_file: ^3.3.3
+  permission_handler: ^11.0.1 
+  
+  # Performance & Optimization Dependencies
+  cached_network_image: ^3.3.0
+  flutter_cache_manager: ^3.3.1
+  connectivity_plus: ^5.0.1
+  package_info_plus: ^4.2.0
+  google_fonts: ^6.1.0
+  equatable: ^2.0.5
+
+  # App Store & Monetization
+  in_app_review: ^2.0.6
+  url_launcher: ^6.2.2
+  share_plus: ^7.2.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  build_runner: ^2.4.6
+
+# Flutter configuration
+flutter:
+  uses-material-design: true
+  assets:
+    - .env

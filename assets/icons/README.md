@@ -1,0 +1,2 @@
+- icon_1024.png: 1024x1024 (App Store/Google Play)
+- Use https://appicon.co/
