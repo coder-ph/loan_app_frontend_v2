@@ -1,3 +1,4 @@
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +15,8 @@ import 'package:loan_app/core/utils/performance_utils.dart';
 import 'package:loan_app/core/utils/performance_monitor.dart';
 import 'package:loan_app/core/services/analytics_service.dart';
 import 'package:loan_app/core/services/monitoring_service.dart';
+import 'package:loan_app/core/services/session_service.dart';
+import 'dart:async';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -58,6 +61,9 @@ class MyApp extends ConsumerStatefulWidget {
 
 class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   DateTime? _lastUserInteraction;
+  SessionService? _sessionService;
+  StreamSubscription? _logoutSubscription;
+  StreamSubscription? _warningSubscription;
 
   @override
   void initState() {
@@ -70,6 +76,9 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     PerformanceMonitor.clear();
+    _logoutSubscription?.cancel();
+    _warningSubscription?.cancel();
+    _sessionService?.dispose();
     super.dispose();
   }
 
@@ -83,6 +92,8 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      // Record interaction when app comes to foreground
+      _sessionService?.recordUserInteraction();
       _checkAutoLogout();
     }
   }
@@ -91,6 +102,19 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
     await PerformanceUtils.measurePerformance(
       'App Initialization',
       () async {
+        // Initialize session service
+        _sessionService = SessionService();
+        await _sessionService!.initialize(ref);
+        
+        // Set up session event listeners
+        _logoutSubscription = _sessionService!.onLogoutRequired.listen((_) {
+          _showLogoutDialog();
+        });
+        
+        _warningSubscription = _sessionService!.onWarningRequired.listen((_) {
+          _showWarningDialog();
+        });
+        
         // Load theme, user data and privacy settings in parallel
         await Future.wait([
           ref.read(themeProvider.notifier).initializeTheme(),
@@ -138,7 +162,66 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
     _lastUserInteraction = DateTime.now();
   }
 
-    @override
+  void _showLogoutDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Session Expired'),
+        content: const Text('Your session has expired due to inactivity. Please log in again.'),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              Navigator.of(context).pop();
+              await _sessionService?.forceLogout(ref);
+            },
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showWarningDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (context) => AlertDialog(
+        title: const Text('Session About to Expire'),
+        content: const Text('Your session will expire in 15 seconds due to inactivity.'),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              _sessionService?.recordUserInteraction(); // Extend session
+            },
+            child: const Text('Stay Logged In'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Wrap the app with GestureDetector to capture all user interactions
+  Widget _buildAppWithInteractionTracker(Widget child) {
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () {
+        _sessionService?.recordUserInteraction();
+      },
+      onPanUpdate: (_) {
+        _sessionService?.recordUserInteraction();
+      },
+      child: Listener(
+        onPointerDown: (_) {
+          _sessionService?.recordUserInteraction();
+        },
+        child: child,
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     PerformanceMonitor.monitorBuild('MyApp');
     
@@ -172,17 +255,18 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
     return MaterialApp.router(
       title: 'LoanPro - Smart Loan Management',
       theme: AppTheme.getThemeByMode(themeState.themeMode, platformBrightness),
-      routerConfig: router, // This should now work with the exported router
+      routerConfig: ref.watch(routerProvider),
       debugShowCheckedModeBanner: false,
       
       // Performance optimizations
       builder: (context, child) {
-        // Preload images when app starts (commented out since assets don't exist)
+        // Preload images when app starts
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          // PerformanceUtils.preloadImages(context); // Uncomment when you have assets
+          // PerformanceUtils.preloadImages(context);
         });
         
-        return child ?? const SizedBox();
+        // Wrap with interaction tracker
+        return _buildAppWithInteractionTracker(child ?? const SizedBox());
       },
     );
   }

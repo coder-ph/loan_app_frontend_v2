@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -53,6 +54,8 @@ import 'package:loan_app/features/settings/presentation/screens/advanced_setting
 import 'package:loan_app/features/settings/presentation/screens/installation_screen.dart';
 import 'package:loan_app/features/admin/presentation/screens/admin_wallet_screen.dart';
 import 'package:loan_app/features/admin/presentation/screens/pending_disbursements_screen.dart';
+import 'package:loan_app/core/config/navigation_observer.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 
 class AppRouter {
@@ -193,223 +196,231 @@ class AppRouter {
     return false;
   }
 
-  static final GoRouter _router = GoRouter(
-    redirect: redirect,
-    routes: [
-      // Public routes (no authentication required)
-      GoRoute(
-        path: '/login',
-        builder: (context, state) => const LoginScreen(),
-      ),
-      GoRoute(
-        path: '/register',
-        builder: (context, state) => const RegisterScreen(),
-      ),
-      GoRoute(
-        path: '/forgot-password',
-        builder: (context, state) => const ForgotPasswordScreen(),
-      ),
-      GoRoute(
-        path: '/verify-reset-code',
-        builder: (context, state) => const VerifyResetCodeScreen(),
-      ),
-      GoRoute(
-        path: '/reset-password',
-        builder: (context, state) => const ResetPasswordScreen(),
-      ),
-      
-      // Protected routes (authentication required)
-      GoRoute(
-        path: '/advanced-settings',
-        builder: (context, state) => const AdvancedSettingsScreen(),
-      ),
-      GoRoute(
-        path: '/personal-information',
-        builder: (context, state) => const PersonalInformationScreen(),
-      ),
-      GoRoute(
-        path: '/install',
-        builder: (context, state) => const InstallationScreen(),
-      ),
-      
-      // Borrower routes
-      GoRoute(
-        path: '/dashboard',
-        builder: (context, state) => const OptimizedDashboardScreen(),
-      ),
-      GoRoute(
-        path: '/profile',
-        builder: (context, state) => const ProfileScreen(),
-      ),
-      GoRoute(
-        path: '/edit-profile',
-        builder: (context, state) => const EditProfileScreen(),
-      ),
-      GoRoute(
-        path: '/change-password',
-        builder: (context, state) => const ChangePasswordScreen(),
-      ),
-      GoRoute(
-        path: '/apply-loan',
-        builder: (context, state) => const ApplyLoanScreen(),
-      ),
-      GoRoute(
-        path: '/my-loans',
-        builder: (context, state) => const MyLoansScreen(),
-      ),
-      GoRoute(
-        path: '/my-applications',
-        builder: (context, state) => const MyApplicationsScreen(),
-      ),
-      GoRoute(
-        path: '/application-details',
-        builder: (context, state) {
-          final application = state.extra as LoanApplication;
-          return ApplicationDetailsScreen(application: application);
-        },
-      ),
-      GoRoute(
-        path: '/loan-details',
-        builder: (context, state) {
-          final loanId = state.extra as String;
-          return LoanDetailsScreen(loanId: loanId);
-        },
-      ),
-      GoRoute(
-        path: '/notifications',
-        builder: (context, state) => const NotificationsScreen(),
-      ),
-      GoRoute(
-        path: '/repayment',
-        builder: (context, state) {
-          final loan = state.extra as Loan;
-          return RepaymentScreen(loan: loan);
-        },
-      ),
-      GoRoute(
-        path: '/payment-reminders',
-        builder: (context, state) => const PaymentRemindersScreen(),
-      ),
-      GoRoute(
-        path: '/bulk-payment',
-        builder: (context, state) => const BulkPaymentScreen(),
-      ),
-      GoRoute(
-        path: '/analytics',
-        builder: (context, state) => const AnalyticsDashboard(),
-      ),
-      GoRoute(
-        path: '/early-repayment',
-        builder: (context, state) {
-          final loanId = state.extra as String;
-          return EarlyRepaymentCalculator(loanId: loanId);
-        },
-      ),
-      GoRoute(
-        path: '/loan-restructuring',
-        builder: (context, state) {
-          final loanId = state.extra as String;
-          return LoanRestructuringScreen(loanId: loanId);
-        },
-      ),
-      GoRoute(
-        path: '/payment-status',
-        builder: (context, state) {
-          final repaymentResponse = state.extra as RepaymentResponse;
-          return PaymentStatusScreen(repaymentResponse: repaymentResponse);
-        },
-      ),
-      GoRoute(
-        path: '/transactions',
-        builder: (context, state) => const TransactionsScreen(),
-      ),
-      GoRoute(
-        path: '/admin/wallet',
-        builder: (context, state) => const AdminWalletScreen(),
-      ),
+  // FIXED: Accept WidgetRef, not ProviderRef<GoRouter>
+  static GoRouter createRouter(Ref ref) {
+    return GoRouter(
+      redirect: (context, state) async{
+        return await redirect(context, state);
+      },
+      routes: [
+        // Public routes (no authentication required)
+        GoRoute(
+          path: '/login',
+          builder: (context, state) => const LoginScreen(),
+        ),
+        GoRoute(
+          path: '/register',
+          builder: (context, state) => const RegisterScreen(),
+        ),
+        GoRoute(
+          path: '/forgot-password',
+          builder: (context, state) => const ForgotPasswordScreen(),
+        ),
+        GoRoute(
+          path: '/verify-reset-code',
+          builder: (context, state) => const VerifyResetCodeScreen(),
+        ),
+        GoRoute(
+          path: '/reset-password',
+          builder: (context, state) => const ResetPasswordScreen(),
+        ),
+        
+        // Protected routes (authentication required)
+        GoRoute(
+          path: '/advanced-settings',
+          builder: (context, state) => const AdvancedSettingsScreen(),
+        ),
+        GoRoute(
+          path: '/personal-information',
+          builder: (context, state) => const PersonalInformationScreen(),
+        ),
+        GoRoute(
+          path: '/install',
+          builder: (context, state) => const InstallationScreen(),
+        ),
+        
+        // Borrower routes
+        GoRoute(
+          path: '/dashboard',
+          builder: (context, state) => const OptimizedDashboardScreen(),
+        ),
+        GoRoute(
+          path: '/profile',
+          builder: (context, state) => const ProfileScreen(),
+        ),
+        GoRoute(
+          path: '/edit-profile',
+          builder: (context, state) => const EditProfileScreen(),
+        ),
+        GoRoute(
+          path: '/change-password',
+          builder: (context, state) => const ChangePasswordScreen(),
+        ),
+        GoRoute(
+          path: '/apply-loan',
+          builder: (context, state) => const ApplyLoanScreen(),
+        ),
+        GoRoute(
+          path: '/my-loans',
+          builder: (context, state) => const MyLoansScreen(),
+        ),
+        GoRoute(
+          path: '/my-applications',
+          builder: (context, state) => const MyApplicationsScreen(),
+        ),
+        GoRoute(
+          path: '/application-details',
+          builder: (context, state) {
+            final application = state.extra as LoanApplication;
+            return ApplicationDetailsScreen(application: application);
+          },
+        ),
+        GoRoute(
+          path: '/loan-details',
+          builder: (context, state) {
+            final loanId = state.extra as String;
+            return LoanDetailsScreen(loanId: loanId);
+          },
+        ),
+        GoRoute(
+          path: '/notifications',
+          builder: (context, state) => const NotificationsScreen(),
+        ),
+        GoRoute(
+          path: '/repayment',
+          builder: (context, state) {
+            final loan = state.extra as Loan;
+            return RepaymentScreen(loan: loan);
+          },
+        ),
+        GoRoute(
+          path: '/payment-reminders',
+          builder: (context, state) => const PaymentRemindersScreen(),
+        ),
+        GoRoute(
+          path: '/bulk-payment',
+          builder: (context, state) => const BulkPaymentScreen(),
+        ),
+        GoRoute(
+          path: '/analytics',
+          builder: (context, state) => const AnalyticsDashboard(),
+        ),
+        GoRoute(
+          path: '/early-repayment',
+          builder: (context, state) {
+            final loanId = state.extra as String;
+            return EarlyRepaymentCalculator(loanId: loanId);
+          },
+        ),
+        GoRoute(
+          path: '/loan-restructuring',
+          builder: (context, state) {
+            final loanId = state.extra as String;
+            return LoanRestructuringScreen(loanId: loanId);
+          },
+        ),
+        GoRoute(
+          path: '/payment-status',
+          builder: (context, state) {
+            final repaymentResponse = state.extra as RepaymentResponse;
+            return PaymentStatusScreen(repaymentResponse: repaymentResponse);
+          },
+        ),
+        GoRoute(
+          path: '/transactions',
+          builder: (context, state) => const TransactionsScreen(),
+        ),
+        GoRoute(
+          path: '/admin/wallet',
+          builder: (context, state) => const AdminWalletScreen(),
+        ),
 
-      
-      GoRoute(
-        path: '/admin/pending-disbursements',
-        builder: (context, state) => const PendingDisbursementsScreen(), 
-      ),
-      // Provider routes
-      GoRoute(
-        path: '/provider/dashboard',
-        builder: (context, state) => const ProviderDashboardScreen(),
-      ),
-      GoRoute(
-        path: '/provider/applications',
-        builder: (context, state) => const ProviderApplicationsScreen(),
-      ),
-      GoRoute(
-        path: '/provider/commissions',
-        builder: (context, state) => const ProviderCommissionsScreen(),
-      ),
-      GoRoute(
-        path: '/provider/settings',
-        builder: (context, state) => const ProviderSettingsScreen(),
-      ),
-      GoRoute(
-        path: '/provider/review/:id',
-        builder: (context, state) {
-          final applicationId = state.pathParameters['id']!;
-          return ApplicationReviewScreen(applicationId: applicationId);
-        },
-      ),
-      GoRoute(
-        path: '/provider/bulk-processing',
-        builder: (context, state) => const BulkProcessingScreen(),
-      ),
-      GoRoute(
-        path: '/provider/disburse/:loanId',
-        builder: (context, state) {
-          final loanId = state.pathParameters['loanId']!;
-          return LoanDisbursementScreen(loanId: loanId);
-        },
-      ),
-      GoRoute(
-        path: '/provider/batch-disbursement',
-        builder: (context, state) => const BatchDisbursementScreen(),
-      ),
-      GoRoute(
-        path: '/provider/disbursement-history',
-        builder: (context, state) => const DisbursementHistoryScreen(),
-      ),
-      GoRoute(
-        path: '/provider/financial-reports',
-        builder: (context, state) => const FinancialReportsScreen(),
-      ),
-      GoRoute(
-        path: '/provider/custom-reports',
-        builder: (context, state) => const CustomReportScreen(),
-      ),
-      
-      // Admin routes
-      GoRoute(
-        path: '/admin',
-        builder: (context, state) => const AdminDashboardScreen(),
-      ),
-      GoRoute(
-        path: '/admin/users',
-        builder: (context, state) => const UserManagementScreen(),
-      ),
-      GoRoute(
-        path: '/admin/applications',
-        builder: (context, state) => const LoanApplicationsScreen(),
-      ),
-      
-      // Default route
-      GoRoute(
-        path: '/',
-        redirect: (context, state) => '/dashboard',
-      ),
-    ],
-  );
-
-  // Make the router accessible
-  static GoRouter get router => _router;
+        
+        GoRoute(
+          path: '/admin/pending-disbursements',
+          builder: (context, state) => const PendingDisbursementsScreen(), 
+        ),
+        // Provider routes
+        GoRoute(
+          path: '/provider/dashboard',
+          builder: (context, state) => const ProviderDashboardScreen(),
+        ),
+        GoRoute(
+          path: '/provider/applications',
+          builder: (context, state) => const ProviderApplicationsScreen(),
+        ),
+        GoRoute(
+          path: '/provider/commissions',
+          builder: (context, state) => const ProviderCommissionsScreen(),
+        ),
+        GoRoute(
+          path: '/provider/settings',
+          builder: (context, state) => const ProviderSettingsScreen(),
+        ),
+        GoRoute(
+          path: '/provider/review/:id',
+          builder: (context, state) {
+            final applicationId = state.pathParameters['id']!;
+            return ApplicationReviewScreen(applicationId: applicationId);
+          },
+        ),
+        GoRoute(
+          path: '/provider/bulk-processing',
+          builder: (context, state) => const BulkProcessingScreen(),
+        ),
+        GoRoute(
+          path: '/provider/disburse/:loanId',
+          builder: (context, state) {
+            final loanId = state.pathParameters['loanId']!;
+            return LoanDisbursementScreen(loanId: loanId);
+          },
+        ),
+        GoRoute(
+          path: '/provider/batch-disbursement',
+          builder: (context, state) => const BatchDisbursementScreen(),
+        ),
+        GoRoute(
+          path: '/provider/disbursement-history',
+          builder: (context, state) => const DisbursementHistoryScreen(),
+        ),
+        GoRoute(
+          path: '/provider/financial-reports',
+          builder: (context, state) => const FinancialReportsScreen(),
+        ),
+        GoRoute(
+          path: '/provider/custom-reports',
+          builder: (context, state) => const CustomReportScreen(),
+        ),
+        
+        // Admin routes
+        GoRoute(
+          path: '/admin',
+          builder: (context, state) => const AdminDashboardScreen(),
+        ),
+        GoRoute(
+          path: '/admin/users',
+          builder: (context, state) => const UserManagementScreen(),
+        ),
+        GoRoute(
+          path: '/admin/applications',
+          builder: (context, state) => const LoanApplicationsScreen(),
+        ),
+        
+        // Default route
+        GoRoute(
+          path: '/',
+          redirect: (context, state) => '/dashboard',
+        ),
+      ],
+      // Add navigation observer for session tracking
+      observers: [
+        SessionNavigationObserver(ref),
+      ],
+    );
+  }
 }
 
-// Export the router directly for easy access
-final GoRouter router = AppRouter.router;
+
+final routerProvider = Provider<GoRouter>((ref) {
+  return AppRouter.createRouter(ref);
+});

@@ -7,6 +7,7 @@ class InputField extends StatelessWidget {
   final TextInputType keyboardType;
   final String? Function(String?)? validator;
   final Widget? suffixIcon;
+  final Widget? prefixIcon;  
   final int? maxLines;
   final ValueChanged<String>? onChanged; 
 
@@ -18,6 +19,7 @@ class InputField extends StatelessWidget {
     this.keyboardType = TextInputType.text,
     this.validator,
     this.suffixIcon,
+    this.prefixIcon,  
     this.maxLines,
     this.onChanged, 
   });
@@ -35,6 +37,7 @@ class InputField extends StatelessWidget {
         labelText: label,
         border: const OutlineInputBorder(),
         suffixIcon: suffixIcon,
+        prefixIcon: prefixIcon,  
       ),
     );
   }
